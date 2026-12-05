@@ -23,8 +23,8 @@ npm run dev
 1. في Cloudflare Dashboard → **Workers & Pages** → **Create** → **Workers** (أو Import from Git)
 2. اربط المستودع: `rsmouk/Cloudflare-Bulk-Security-Rules`
 3. إعدادات البناء المقترحة:
-   - **Build command:** `npx opennextjs-cloudflare build`
-   - **Deploy command / framework:** OpenNext / Cloudflare Workers
+   - **Build command:** `npm run build` (يشغّل OpenNext)
+   - **Deploy command:** `npx wrangler deploy`
 4. تأكد من تفعيل `nodejs_compat` (موجود في `wrangler.jsonc`)
 
 أو من الجهاز محلياً:
