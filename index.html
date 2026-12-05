@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cloudflare Bulk Security Rules</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            canvas: "#fafafa",
+            ink: "#171717",
+            mute: "#737373",
+            line: "#e5e5e5",
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap");
+    body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+    .font-mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    input[type="checkbox"] { accent-color: #171717; }
+  </style>
+</head>
+<body class="min-h-screen bg-canvas text-ink antialiased">
+  <div class="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
+    <header class="mb-10 border-b border-line pb-8">
+      <p class="mb-2 text-sm font-medium tracking-wide text-mute">Cloudflare Bulk</p>
+      <h1 class="text-3xl font-semibold tracking-tight text-ink">Security Rules</h1>
+      <p class="mt-3 max-w-xl text-sm leading-relaxed text-mute">
+        طبّق قواعد WAF المخصصة على عشرات المواقع دفعة واحدة، أو اعرض واحذف القواعد الحالية لكل نطاق — دون تخزين أي مفاتيح.
+      </p>
+    </header>
+
+    <section class="border-b border-line pb-8">
+      <div class="mb-1 text-sm font-medium text-ink">الاتصال</div>
+      <p class="mb-5 text-sm text-mute">
+        المفاتيح تُحفظ في الذاكرة فقط أثناء الجلسة ولا تُخزَّن في المتصفح أو السيرفر. أعد الإدخال بعد تحديث الصفحة.
+      </p>
+
+      <div class="mb-4 flex gap-2">
+        <button type="button" id="mode-token" class="mode-btn rounded-md bg-ink px-3 py-1.5 text-sm text-white">API Token</button>
+        <button type="button" id="mode-global" class="mode-btn rounded-md bg-neutral-100 px-3 py-1.5 text-sm text-mute hover:bg-neutral-200">Global API Key</button>
+      </div>
+
+      <div id="token-fields" class="space-y-3">
+        <label class="block">
+          <span class="mb-1.5 block text-sm text-mute">Cloudflare API Token</span>
+          <input id="token" type="password" autocomplete="off" placeholder="Bearer token..."
+            class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm outline-none placeholder:text-neutral-400 focus:border-neutral-400" />
+        </label>
+        <p class="text-xs text-neutral-400">الصلاحيات: Zone → Zone → Read، و Zone → Zone WAF → Edit</p>
+      </div>
+
+      <div id="global-fields" class="hidden grid gap-3 sm:grid-cols-2">
+        <label class="block">
+          <span class="mb-1.5 block text-sm text-mute">البريد</span>
+          <input id="email" type="email" autocomplete="off" placeholder="you@example.com"
+            class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm outline-none placeholder:text-neutral-400 focus:border-neutral-400" />
+        </label>
+        <label class="block">
+          <span class="mb-1.5 block text-sm text-mute">Global API Key</span>
+          <input id="api-key" type="password" autocomplete="off" placeholder="Global API Key..."
+            class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm outline-none placeholder:text-neutral-400 focus:border-neutral-400" />
+        </label>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <button id="btn-connect" type="button"
+          class="rounded-md bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40">
+          اتصال وجلب المواقع
+        </button>
+        <span id="connected-badge" class="hidden inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+          متصل
+        </span>
+        <button id="btn-disconnect" type="button"
+          class="hidden rounded-md border border-line bg-white px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50">
+          قطع الاتصال
+        </button>
+      </div>
+      <p id="connect-error" class="mt-3 hidden text-sm text-red-600" role="alert"></p>
+    </section>
+
+    <div id="main" class="hidden">
+      <section class="border-b border-line py-8">
+        <div class="mb-1 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div class="text-sm font-medium text-ink">المواقع</div>
+            <p id="zones-meta" class="mt-1 text-sm text-mute">0 موقع · 0 محدد</p>
+          </div>
+          <button id="btn-select-all" type="button"
+            class="rounded-md border border-line bg-white px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50">
+            تحديد الكل
+          </button>
+        </div>
+        <input id="search" type="search" placeholder="بحث باسم النطاق..."
+          class="mb-4 mt-4 w-full rounded-md border border-line bg-white px-3 py-2 text-sm outline-none placeholder:text-neutral-400 focus:border-neutral-400" />
+        <div id="zones-list" class="max-h-[360px] overflow-auto rounded-md border border-line bg-white"></div>
+      </section>
+
+      <section class="border-b border-line py-8">
+        <div class="mb-1 text-sm font-medium text-ink">إنشاء قاعدة وتطبيقها جماعياً</div>
+        <p class="mb-5 text-sm text-mute">أنشئ Custom WAF Rule بنفس التعبير والإجراء على كل المواقع المحددة.</p>
+        <div class="space-y-4">
+          <label class="block">
+            <span class="mb-1.5 block text-sm text-mute">الوصف (Description)</span>
+            <input id="rule-desc" type="text" placeholder="حظر صفحات دخول ووردبريس"
+              class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm outline-none placeholder:text-neutral-400 focus:border-neutral-400" />
+          </label>
+          <label class="block">
+            <span class="mb-1.5 block text-sm text-mute">Expression</span>
+            <textarea id="rule-expr" rows="4" dir="ltr"
+              placeholder='(http.request.uri.path contains "/wp-login.php") or (http.request.uri.path contains "/xmlrpc.php")'
+              class="w-full rounded-md border border-line bg-white px-3 py-2 font-mono text-sm outline-none placeholder:text-neutral-400 focus:border-neutral-400"></textarea>
+            <button id="btn-example" type="button" class="mt-2 text-xs text-mute underline-offset-2 hover:text-ink hover:underline">
+              استخدام مثال WordPress
+            </button>
+          </label>
+          <label class="block max-w-xs">
+            <span class="mb-1.5 block text-sm text-mute">الإجراء</span>
+            <select id="rule-action"
+              class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm outline-none focus:border-neutral-400">
+              <option value="managed_challenge">Managed Challenge</option>
+              <option value="js_challenge">JS Challenge</option>
+              <option value="challenge">Legacy Challenge</option>
+              <option value="block">Block</option>
+              <option value="log">Log</option>
+              <option value="skip">Skip</option>
+            </select>
+          </label>
+          <button id="btn-apply" type="button"
+            class="rounded-md bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40">
+            تطبيق على 0 موقع محدد
+          </button>
+        </div>
+        <div id="bulk-results" class="mt-6 hidden"></div>
+      </section>
+
+      <section id="rules-panel" class="hidden py-8">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div id="rules-title" class="text-sm font-medium text-ink">القواعد</div>
+            <p class="mt-1 text-sm text-mute">Custom rules في مرحلة http_request_firewall_custom</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="btn-refresh-rules" type="button"
+              class="rounded-md border border-line bg-white px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50">تحديث</button>
+            <button id="btn-close-rules" type="button"
+              class="rounded-md border border-line bg-white px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50">إغلاق</button>
+          </div>
+        </div>
+        <p id="rules-error" class="mb-3 hidden text-sm text-red-600" role="alert"></p>
+        <div id="rules-list"></div>
+      </section>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
