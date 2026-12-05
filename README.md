@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Cloudflare Bulk Security Rules
 
-## Getting Started
+تطبيق Next.js بصفحة واحدة لتطبيق قواعد WAF المخصصة على مناطق Cloudflare دفعة واحدة.
 
-First, run the development server:
+## الميزات
+
+- إدخال API Token أو Global API Key (في الذاكرة فقط — بدون تخزين)
+- عرض كل المواقع (Zones) مع بحث وتحديد جماعي
+- إنشاء Custom Security Rule وتطبيقها على المواقع المحددة
+- عرض وحذف القواعد الحالية لكل موقع
+
+## التشغيل المحلي
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+افتح [http://localhost:3000](http://localhost:3000)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## الربط مع Cloudflare عبر GitHub
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. في Cloudflare Dashboard → **Workers & Pages** → **Create** → **Workers** (أو Import from Git)
+2. اربط المستودع: `rsmouk/Cloudflare-Bulk-Security-Rules`
+3. إعدادات البناء المقترحة:
+   - **Build command:** `npx opennextjs-cloudflare build`
+   - **Deploy command / framework:** OpenNext / Cloudflare Workers
+4. تأكد من تفعيل `nodejs_compat` (موجود في `wrangler.jsonc`)
 
-## Learn More
+أو من الجهاز محلياً:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npx wrangler login
+npm run deploy
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+يتطلب Node.js 22+ لـ Wrangler / OpenNext.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## صلاحيات التوكن المطلوبة
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Zone → Zone → Read
+- Zone → Zone WAF → Edit
